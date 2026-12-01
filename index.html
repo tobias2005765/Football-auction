@@ -138,10 +138,32 @@ function render(room,people){
 async function enterRoom(room,participant){currentRoom=room.id;myParticipant=participant;$('room').style.display='block';await loadRoom();if(channel)await sb.removeChannel(channel);channel=sb.channel('room-'+room.id).on('postgres_changes',{event:'*',schema:'public',table:'room_players',filter:'room_id=eq.'+room.id},()=>loadRoom()).on('postgres_changes',{event:'*',schema:'public',table:'rooms',filter:'id=eq.'+room.id},()=>loadRoom()).subscribe();status('Estás dentro de la sala. Compartí el código con tus amigos.');startModules()}
 $('create').onclick=async()=>{try{const nickname=clean($('hostName').value);if(!nickname)throw Error('Escribí tu apodo.');const cap=Number($('capacity').value),roomCode=code();const {data:room,error}=await sb.from('rooms').insert({code:roomCode,name:'Sala de '+nickname,host_name:nickname,capacity:cap}).select().single();if(error)throw error;const {data:p,error:e}=await sb.from('room_players').insert({room_id:room.id,nickname,is_host:true}).select().single();if(e)throw e;await enterRoom(room,p)}catch(e){status(e.message,true)}};
 $('join').onclick=async()=>{try{const nickname=clean($('joinName').value),roomCode=$('joinCode').value.trim().toUpperCase();if(!nickname||!roomCode)throw Error('Completá tu apodo y el código.');const {data:room,error}=await sb.from('rooms').select('*').eq('code',roomCode).single();if(error)throw Error('No encontramos esa sala. Revisá el código.');const {count,error:ce}=await sb.from('room_players').select('*',{count:'exact',head:true}).eq('room_id',room.id);if(ce)throw ce;if(count>=room.capacity)throw Error('La sala está completa.');const {data:p,error:e}=await sb.from('room_players').insert({room_id:room.id,nickname}).select().single();if(e)throw e;await enterRoom(room,p)}catch(e){status(e.message,true)}};
-async function chooseClub(club){async function chooseFormation(formation){
+async function chooseClub(club){
+  try{
+    const {data,error}=await sb
+      .from('room_players')
+      .update({club})
+      .eq('id',myParticipant.id)
+      .select()
+      .single();
+
+    if(error)throw error;
+
+    myParticipant=data;
+    await loadRoom();
+    status('Elegiste '+club+'.');
+  }catch(e){
+    status(e.message,true);
+  }
+}
+
+async function chooseFormation(formation){
   try{
     const valid=['4-4-2','4-3-3','3-4-3','5-4-1','4-5-1'];
-    if(!valid.includes(formation)) throw Error('Formación no válida.');
+
+    if(!valid.includes(formation)){
+      throw Error('Formación no válida.');
+    }
 
     const {data,error}=await sb
       .from('room_players')
@@ -150,7 +172,7 @@ async function chooseClub(club){async function chooseFormation(formation){
       .select()
       .single();
 
-    if(error) throw error;
+    if(error)throw error;
 
     myParticipant=data;
     await loadRoom();
@@ -161,9 +183,8 @@ async function chooseClub(club){async function chooseFormation(formation){
 }
 
 $('formation').onchange=()=>{
-  if(myParticipant) chooseFormation($('formation').value);
-};try{const {data,error}=await sb.from('room_players').update({club}).eq('id',myParticipant.id).select().single();if(error)throw error;myParticipant=data;await loadRoom();status('Elegiste '+club+'.')}catch(e){status(e.message,true)}}
-$('copy').onclick=async()=>{const link=location.href.split('?')[0]+'?room='+roomData.code;try{await navigator.clipboard.writeText('Unite a mi sala de Football Auction: '+link+' Código: '+roomData.code);status('Invitación copiada.')}catch{status('Código de invitación: '+roomData.code)}};
+  if(myParticipant)chooseFormation($('formation').value);
+};$('copy').onclick=async()=>{const link=location.href.split('?')[0]+'?room='+roomData.code;try{await navigator.clipboard.writeText('Unite a mi sala de Football Auction: '+link+' Código: '+roomData.code);status('Invitación copiada.')}catch{status('Código de invitación: '+roomData.code)}};
 const params=new
   URLSearchParams(location.search);if(params.get('room'))$('joinCode').value=params.get('room').toUpperCase();
 
