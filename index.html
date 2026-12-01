@@ -67,7 +67,15 @@ async function renderMatches(){const {data:matches,error}=await sb.from('room_ma
     <div class="room-head"><div><div class="sub">CÓDIGO PARA INVITAR</div><div id="roomCode" class="code"></div></div><span class="pill" id="roomCount">1/8 jugadores</span></div>
     <p id="roomTitle" style="color:var(--muted)"></p><button class="secondary" id="copy">Copiar invitación</button>
     <h2 style="margin-top:22px">Participantes</h2><div id="members" class="members"></div>
-    <h2>Elegí tu club</h2><p>Un club solo puede ser elegido por un participante.</p><div id="clubs" class="clubgrid"></div>
+    <h2>Elegí tu club</h2><p>Un club solo puede ser elegido por un participante.</p><div id="clubs" class="clubgrid"></div> <h2 style="margin-top:22px">⚽ Elegí tu formación</h2>
+<p>Podés cambiarla antes de cada partido.</p>
+<select id="formation">
+  <option value="4-4-2">4-4-2</option>
+  <option value="4-3-3">4-3-3</option>
+  <option value="3-4-3">3-4-3</option>
+  <option value="5-4-1">5-4-1</option>
+  <option value="4-5-1">4-5-1</option>
+</select> 
     <div class="note">La sala, la subasta y el campeonato se sincronizan con Supabase en tiempo real.</div>
     <div class="grid" style="margin-top:18px">
       <section class="card"><h2>🔨 Subasta en vivo</h2><p>Jugadores al azar, ofertas en tiempo real, 15 segundos por jugador y extensión automática en los últimos 5 segundos.</p>
